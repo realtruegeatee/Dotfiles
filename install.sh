@@ -1,22 +1,34 @@
 #!/bin/bash
 
-echo "=== Starte Installation von Claude Code & Node 22 ==="
+echo "=== Starting Codespace Setup ==="
 
-# 1. NVM laden
+# Force load NVM into the current script environment
 export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+    . "$NVM_DIR/nvm.sh"
+fi
 
-# 2. Node.js auf Version 22 aktualisieren (Pflicht für Claude Code)
-echo "Installiere Node.js 22..."
-nvm install 22
-nvm use 22
-nvm alias default 22
+# Try installing Node 22 via NVM
+if command -v nvm &> /dev/null; then
+    echo "Installing Node 22 via NVM..."
+    nvm install 22
+    nvm use 22
+    nvm alias default 22
+else
+    echo "NVM not found, attempting fallback to Node version manager..."
+    # Fallback if NVM is missing/failing in non-interactive shell
+    sudo npm install -g n
+    sudo n 22
+fi
 
-# 3. Claude Code global installieren
-echo "Installiere Claude Code..."
+# Verify Node version in current execution
+echo "Current Node Version: $(node -v)"
+
+# Install Claude Code
+echo "Installing Claude Code..."
 npm install -g @anthropic-ai/claude-code
 
-# 4. .claude-Ordner & Einstellungen anlegen
+# Ensure .claude folder exists
 mkdir -p ~/.claude
 cat << 'EOF' > ~/.claude/settings.json
 {
@@ -24,22 +36,22 @@ cat << 'EOF' > ~/.claude/settings.json
 }
 EOF
 
-# 5. Konfiguration dauerhaft in der .bashrc verankern
+# Ensure environment variables load on every new terminal session
 cat << 'EOF' >> ~/.bashrc
 
-# --- Node 22 & Claude Code Setup ---
+# Force Node 22 on terminal start
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+nvm use 22 > /dev/null 2>&1
 
-# OpenRouter Konfiguration
+# OpenRouter Configuration
 export ANTHROPIC_BASE_URL="https://openrouter.ai/api"
 export ANTHROPIC_MODEL="openrouter/free"
 export ANTHROPIC_API_KEY=""
 
-# Falls kein Key in den Codespace Secrets liegt, Fallback nutzen:
 if [ -z "$ANTHROPIC_AUTH_TOKEN" ]; then
     export ANTHROPIC_AUTH_TOKEN="sk-or-v1-DEIN_OPENROUTER_KEY"
 fi
 EOF
 
-echo "=== Setup erfolgreich abgeschlossen! ==="
+echo "=== Setup Completed ==="
